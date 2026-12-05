@@ -14,7 +14,8 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   const given = req.headers.get("authorization") ?? "";
   const expected = `Bearer ${secret}`;
-  if (!secret || given.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))) {
+  const digest = (s: string) => crypto.createHash("sha256").update(s).digest();
+  if (!secret || !crypto.timingSafeEqual(digest(given), digest(expected))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const removedEvents = await pruneEvents();

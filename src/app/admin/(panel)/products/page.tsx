@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { listProducts } from "@/lib/products";
 import { CATEGORIES, DEPARTMENTS, DEPARTMENT_MAP, categoriesIn, categoryName, type DepartmentSlug } from "@/lib/categories";
@@ -11,6 +12,8 @@ import { Card, Flash, PageHead } from "../ui";
 export const metadata = { title: "Products" };
 
 export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; saved?: string; deleted?: string }> }) {
+  // Checked here as well as in the layout: Next.js can skip a layout on some requests.
+  await requireAdmin();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   // The filter takes a category slug, or "dept:<department>" for a whole department.

@@ -6,6 +6,7 @@ import { clientIp, rateLimit } from "@/lib/auth";
 import { ksh, normalizePhone, waLink } from "@/lib/format";
 import { recordEvent } from "@/lib/analytics";
 import { visitorContext } from "@/lib/visitor";
+import { readLimitedJson } from "@/lib/body";
 
 type Body = {
   channel?: string;
@@ -21,10 +22,9 @@ type Body = {
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "");
 
 export async function POST(req: Request) {
-  let body: Body;
-  try {
-    body = await req.json();
-  } catch {
+  // A real order is a few KB; refuse anything far bigger before reading it into memory.
+  const body = await readLimitedJson<Body>(req, 64 * 1024);
+  if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 400 });
   }
 
@@ -47,7 +47,9 @@ export async function POST(req: Request) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "That email doesn't look right.";
   if (location.length < 2) errors.location = "Please tell us where to deliver.";
 
-  const wanted = (Array.isArray(body.items) ? body.items : []).slice(0, 50).filter((i) => Number.isInteger(i.productId));
+  const wanted = (Array.isArray(body.items) ? body.items : [])
+    .slice(0, 50)
+    .filter((i) => i && Number.isInteger(i.productId) && i.productId! > 0 && i.productId! < 2_147_483_647);
   if (!wanted.length) errors.items = "Your cart is empty.";
   if (Object.keys(errors).length) return NextResponse.json({ error: "Please check the highlighted fields.", errors }, { status: 400 });
 

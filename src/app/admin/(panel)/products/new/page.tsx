@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { brandCounts } from "@/lib/products";
 import { CATEGORY_MAP } from "@/lib/categories";
@@ -7,6 +8,8 @@ import { ProductForm } from "../ProductForm";
 export const metadata = { title: "Add product" };
 
 export default async function NewProduct({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  // Checked here as well as in the layout: Next.js can skip a layout on some requests.
+  await requireAdmin();
   const { category } = await searchParams;
   const brands = (await brandCounts()).map((b) => b.brand);
   return (

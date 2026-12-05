@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrder, getOrderItems, STATUS_LABEL } from "@/lib/orders";
@@ -11,6 +12,8 @@ import { OrderStatusForm } from "./OrderStatusForm";
 export const metadata = { title: "Order" };
 
 export default async function AdminOrder({ params }: { params: Promise<{ id: string }> }) {
+  // Checked here as well as in the layout: Next.js can skip a layout on some requests.
+  await requireAdmin();
   const { id } = await params;
   const order = await getOrder(Number(id));
   if (!order) notFound();

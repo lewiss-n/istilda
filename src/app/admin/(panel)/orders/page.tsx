@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { listOrders, statusCounts, ORDER_STATUSES, STATUS_LABEL, type OrderStatus } from "@/lib/orders";
 import { displayPhone, formatDateTime, ksh, timeAgo } from "@/lib/format";
@@ -7,6 +8,8 @@ import { Card, ChannelPill, Flash, PageHead, StatusPill, TabLink } from "../ui";
 export const metadata = { title: "Orders" };
 
 export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ status?: string; channel?: string; q?: string; deleted?: string }> }) {
+  // Checked here as well as in the layout: Next.js can skip a layout on some requests.
+  await requireAdmin();
   const sp = await searchParams;
   const status = ORDER_STATUSES.includes(sp.status as OrderStatus) ? (sp.status as OrderStatus) : undefined;
   const channel = sp.channel === "website" || sp.channel === "whatsapp" ? sp.channel : undefined;

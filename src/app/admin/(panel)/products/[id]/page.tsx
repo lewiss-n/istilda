@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { brandCounts, getProduct } from "@/lib/products";
@@ -9,6 +10,8 @@ import { ConfirmButton } from "../../ConfirmButton";
 export const metadata = { title: "Edit product" };
 
 export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
+  // Checked here as well as in the layout: Next.js can skip a layout on some requests.
+  await requireAdmin();
   const { id } = await params;
   const product = await getProduct(Number(id));
   if (!product) notFound();

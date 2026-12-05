@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { getPublicSettings } from "@/lib/settings";
 import { isDemo } from "@/lib/demo";
 import { PageHead } from "../ui";
@@ -6,6 +7,8 @@ import { SettingsForm, PasswordForm } from "./SettingsForms";
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
+  // Checked here as well as in the layout: Next.js can skip a layout on some requests.
+  await requireAdmin();
   const s = await getPublicSettings();
   return (
     <>

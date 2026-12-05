@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { dashboardStats } from "@/lib/analytics";
 import { countNewOrders, listOrders, STATUS_LABEL } from "@/lib/orders";
@@ -23,6 +24,8 @@ function Delta({ now, before }: { now: number; before: number }) {
 }
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+  // Checked here as well as in the layout: Next.js can skip a layout on some requests.
+  await requireAdmin();
   const sp = await searchParams;
   const days = RANGES.includes(Number(sp.days)) ? Number(sp.days) : 30;
   const s = await dashboardStats(days);
