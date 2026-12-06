@@ -107,4 +107,34 @@ ALTER TABLE products
 CREATE INDEX products_brand_idx ON products (lower(brand)) WHERE brand <> '';
 `,
   },
+  {
+    id: "003_mpesa_payments",
+    sql: `
+-- Orders paid at checkout with an M-Pesa prompt (STK Push).
+-- payment_status: none (no online payment, e.g. WhatsApp orders) | pending | paid | failed
+ALTER TABLE orders
+  ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'none',
+  ADD COLUMN paid_at        TIMESTAMPTZ,
+  ADD COLUMN mpesa_receipt  TEXT NOT NULL DEFAULT '';
+CREATE INDEX orders_payment_status_idx ON orders (payment_status);
+
+-- One row per prompt sent; an order can have several if the customer retries.
+CREATE TABLE mpesa_payments (
+  id                  SERIAL PRIMARY KEY,
+  order_id            INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  checkout_request_id TEXT UNIQUE,
+  merchant_request_id TEXT NOT NULL DEFAULT '',
+  phone               TEXT NOT NULL,
+  amount              INTEGER NOT NULL,
+  status              TEXT NOT NULL DEFAULT 'pending',   -- pending | paid | failed
+  result_code         INTEGER,
+  result_desc         TEXT NOT NULL DEFAULT '',
+  receipt             TEXT NOT NULL DEFAULT '',
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_checked_at     TIMESTAMPTZ
+);
+CREATE INDEX mpesa_payments_order_idx ON mpesa_payments (order_id, id DESC);
+`,
+  },
 ];

@@ -1,3 +1,4 @@
+import { mpesaEnabled } from "@/lib/mpesa";
 import Link from "next/link";
 import { listProducts, categoryCounts } from "@/lib/products";
 import { getPublicSettings } from "@/lib/settings";
@@ -10,6 +11,7 @@ import { CartMark } from "@/components/Logo";
 import { IconArrow, IconChat, IconShield, IconBox, IconWhatsApp } from "@/components/Icons";
 
 export default async function HomePage() {
+  const payNow = mpesaEnabled();
   const settings = await getPublicSettings();
   const latest = await listProducts({ limit: 8 });
   const featured = await listProducts({ featured: true, limit: 4 });
@@ -51,7 +53,10 @@ export default async function HomePage() {
                 to you.
               </h1>
               <p className="mt-6 max-w-[520px] text-[17px] leading-relaxed text-mint sm:text-lg">
-                Style, beauty, home gadgets and now the Istilda Pantry. Pick what you love, send an order request in a minute, and we&apos;ll confirm everything with you before you pay.
+                Style, beauty, home gadgets and now the Istilda Pantry.{" "}
+                {payNow
+                  ? "Pick what you love and pay in seconds with M-Pesa."
+                  : "Pick what you love, send an order request in a minute, and we'll confirm everything with you before you pay."}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/shop" className="btn-lime h-[52px] px-7 text-base">
@@ -327,17 +332,28 @@ export default async function HomePage() {
             <div>
               <p className="kicker text-g7">Simple ordering</p>
               <h2 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-g9">How it works</h2>
-              <p className="mt-3 text-muted">No card details, no surprises. You send a request, we confirm the details, then you pay.</p>
+              <p className="mt-3 text-muted">
+                {payNow
+                  ? "No card details, no Paybill numbers to type. Check out, confirm the M-Pesa prompt on your phone, done."
+                  : "No card details, no surprises. You send a request, we confirm the details, then you pay."}
+              </p>
               <Link href="/how-to-order" className="mt-5 inline-flex items-center gap-1.5 font-bold text-g7 hover:underline">
                 Read more <IconArrow className="h-4 w-4" />
               </Link>
             </div>
             <ol className="grid gap-4 sm:grid-cols-3">
-              {[
-                { n: "1", t: "Pick your items", d: "Add what you love to your cart. Choose sizes, colours or lengths where offered.", tone: "bg-white" },
-                { n: "2", t: "Send your request", d: "Fill in your name, phone and delivery location. Submit here or send it on WhatsApp.", tone: "bg-lime" },
-                { n: "3", t: "We confirm, you pay", d: "We call or message to confirm stock, delivery and payment. Then it's on its way.", tone: "bg-g9 text-white" },
-              ].map((s) => (
+              {(payNow
+                ? [
+                    { n: "1", t: "Pick your items", d: "Add what you love to your cart. Choose sizes, colours or lengths where offered.", tone: "bg-white" },
+                    { n: "2", t: "Check out", d: "Fill in your name, phone and delivery location.", tone: "bg-lime" },
+                    { n: "3", t: "Pay with M-Pesa", d: "Enter your PIN on the prompt that pops up on your phone. Your order is confirmed instantly.", tone: "bg-g9 text-white" },
+                  ]
+                : [
+                    { n: "1", t: "Pick your items", d: "Add what you love to your cart. Choose sizes, colours or lengths where offered.", tone: "bg-white" },
+                    { n: "2", t: "Send your request", d: "Fill in your name, phone and delivery location. Submit here or send it on WhatsApp.", tone: "bg-lime" },
+                    { n: "3", t: "We confirm, you pay", d: "We call or message to confirm stock, delivery and payment. Then it's on its way.", tone: "bg-g9 text-white" },
+                  ]
+              ).map((s) => (
                 <li key={s.n} className={`rounded-[22px] p-6 ${s.tone}`}>
                   <span className={`font-display text-5xl font-extrabold ${s.tone.includes("g9") ? "text-lime" : "text-g9"}`}>{s.n}</span>
                   <h3 className={`mt-4 font-display text-xl font-extrabold ${s.tone.includes("g9") ? "text-white" : "text-g9"}`}>{s.t}</h3>
@@ -353,7 +369,9 @@ export default async function HomePage() {
       <section className="container-x mt-16">
         <ul className="grid gap-4 md:grid-cols-3">
           {[
-            { icon: <IconShield />, t: "Confirm before you pay", d: "Every order is checked with you first: price, stock and delivery." },
+            payNow
+              ? { icon: <IconShield />, t: "Secure M-Pesa checkout", d: "Pay with the prompt on your own phone. We never see your PIN." }
+              : { icon: <IconShield />, t: "Confirm before you pay", d: "Every order is checked with you first: price, stock and delivery." },
             { icon: <IconChat />, t: "Real people on WhatsApp", d: "Ask about sizes, colours or anything else before you order." },
             { icon: <IconBox />, t: "Hand-picked imports", d: "We choose every item we stock, from hair and handbags to pantry staples." },
           ].map((x) => (

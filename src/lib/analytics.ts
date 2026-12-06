@@ -1,4 +1,5 @@
 import "server-only";
+import { COUNTED_ORDER } from "./orders";
 import { one, query } from "./db";
 import { STORE_TIMEZONE } from "./config";
 
@@ -83,7 +84,7 @@ async function kpi(fromDays: number, toDays: number): Promise<Kpi> {
               COUNT(*) FILTER (WHERE channel = 'website') AS "websiteOrders",
               COUNT(*) FILTER (WHERE channel = 'whatsapp') AS "whatsappOrders"
        FROM orders
-       WHERE created_at >= now() - $1 * interval '1 day' AND created_at < now() - $2 * interval '1 day'`,
+       WHERE created_at >= now() - $1 * interval '1 day' AND created_at < now() - $2 * interval '1 day' AND ${COUNTED_ORDER}`,
       range,
     ),
   ]);
@@ -103,7 +104,7 @@ export async function dashboardStats(days: number) {
     ),
     query<{ day: string; orders: number }>(
       `SELECT to_char(created_at AT TIME ZONE $2, 'YYYY-MM-DD') AS day, COUNT(*) AS orders
-       FROM orders WHERE created_at >= now() - $1 * interval '1 day' GROUP BY 1`,
+       FROM orders WHERE created_at >= now() - $1 * interval '1 day' AND ${COUNTED_ORDER} GROUP BY 1`,
       [days, tz],
     ),
     query<{ path: string; views: number; visitors: number }>(
@@ -124,7 +125,7 @@ export async function dashboardStats(days: number) {
     query<{ name: string; qty: number; value: number }>(
       `SELECT oi.product_name AS name, SUM(oi.quantity) AS qty, SUM(oi.quantity * oi.unit_price) AS value
        FROM order_items oi JOIN orders o ON o.id = oi.order_id
-       WHERE o.created_at >= now() - $1 * interval '1 day' AND o.status <> 'cancelled'
+       WHERE o.created_at >= now() - $1 * interval '1 day' AND o.status <> 'cancelled' AND o.${COUNTED_ORDER}
        GROUP BY oi.product_name ORDER BY qty DESC, value DESC LIMIT 6`,
       [days],
     ),

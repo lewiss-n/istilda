@@ -9,13 +9,23 @@ import { ksh } from "@/lib/format";
 import { imageUrl } from "@/lib/img";
 import { IconWhatsApp, IconArrow } from "../Icons";
 
-type Errors = Partial<Record<"name" | "phone" | "email" | "location" | "items", string>>;
+type Errors = Partial<Record<"name" | "phone" | "mpesaPhone" | "email" | "location" | "items", string>>;
 
-export function CheckoutForm({ whatsappEnabled, deliveryText }: { whatsappEnabled: boolean; deliveryText: string }) {
+export function CheckoutForm({
+  whatsappEnabled,
+  deliveryText,
+  mpesaEnabled = false,
+}: {
+  whatsappEnabled: boolean;
+  deliveryText: string;
+  /** Pay at checkout with an M-Pesa prompt; the order only counts once it's paid. */
+  mpesaEnabled?: boolean;
+}) {
   const { items, ready, subtotal, clear } = useCart();
   const { notice, unavailable } = useCartSync();
   const router = useRouter();
-  const [busy, setBusy] = useState<"" | "website" | "whatsapp">("");
+  const [busy, setBusy] = useState<"" | "website" | "whatsapp" | "mpesa">("");
+  const [otherNumber, setOtherNumber] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState("");
 
@@ -33,7 +43,7 @@ export function CheckoutForm({ whatsappEnabled, deliveryText }: { whatsappEnable
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-    const channel = submitter?.value === "whatsapp" ? "whatsapp" : "website";
+    const channel = submitter?.value === "whatsapp" ? "whatsapp" : submitter?.value === "mpesa" ? "mpesa" : "website";
     const fd = new FormData(e.currentTarget);
     setBusy(channel);
     setErrors({});
@@ -46,6 +56,7 @@ export function CheckoutForm({ whatsappEnabled, deliveryText }: { whatsappEnable
           channel,
           name: fd.get("name"),
           phone: fd.get("phone"),
+          mpesaPhone: fd.get("mpesaPhone") ?? "",
           email: fd.get("email"),
           location: fd.get("location"),
           notes: fd.get("notes"),
@@ -58,6 +69,11 @@ export function CheckoutForm({ whatsappEnabled, deliveryText }: { whatsappEnable
         setErrors(data.errors ?? {});
         setFormError(data.error ?? "Something went wrong. Please try again.");
         setBusy("");
+        return;
+      }
+      if (channel === "mpesa") {
+        // The cart is emptied once the payment comes through, so nothing is lost if it fails.
+        router.push(`/order/${data.ref}`);
         return;
       }
       if (data.whatsappUrl) {
@@ -96,9 +112,39 @@ export function CheckoutForm({ whatsappEnabled, deliveryText }: { whatsappEnable
           <div>
             <label htmlFor="phone" className="label">Phone number</label>
             <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="07XX XXX XXX" required className={fieldCls("phone")} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? "phone-err" : "phone-hint"} />
-            {errors.phone ? <p id="phone-err" className="mt-1 text-sm text-danger">{errors.phone}</p> : <p id="phone-hint" className="mt-1 text-[13px] text-muted">We&apos;ll call or WhatsApp you on this number.</p>}
+            {errors.phone ? (
+              <p id="phone-err" className="mt-1 text-sm text-danger">{errors.phone}</p>
+            ) : (
+              <p id="phone-hint" className="mt-1 text-[13px] text-muted">
+                {mpesaEnabled ? "We'll send the M-Pesa prompt to this number, and call you about delivery." : "We'll call or WhatsApp you on this number."}
+              </p>
+            )}
           </div>
         </div>
+        {mpesaEnabled && (
+          <div>
+            <label className="flex items-center gap-2.5 text-sm font-semibold">
+              <input type="checkbox" checked={otherNumber} onChange={(e) => setOtherNumber(e.target.checked)} className="h-4.5 w-4.5 accent-g9" />
+              Pay from a different M-Pesa number
+            </label>
+            {otherNumber && (
+              <div className="mt-3">
+                <label htmlFor="mpesaPhone" className="label">M-Pesa number to pay from</label>
+                <input
+                  id="mpesaPhone"
+                  name="mpesaPhone"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="07XX XXX XXX"
+                  className={fieldCls("mpesaPhone")}
+                  aria-invalid={!!errors.mpesaPhone}
+                  aria-describedby={errors.mpesaPhone ? "mpesa-err" : undefined}
+                />
+                {errors.mpesaPhone && <p id="mpesa-err" className="mt-1 text-sm text-danger">{errors.mpesaPhone}</p>}
+              </div>
+            )}
+          </div>
+        )}
         <div>
           <label htmlFor="email" className="label">Email <span className="font-normal text-muted">(optional)</span></label>
           <input id="email" name="email" type="email" autoComplete="email" className={fieldCls("email")} aria-invalid={!!errors.email} />
@@ -121,20 +167,47 @@ export function CheckoutForm({ whatsappEnabled, deliveryText }: { whatsappEnable
 
         {formError && <p className="rounded-[10px] bg-red-50 px-4 py-3 text-sm font-semibold text-danger" role="alert">{formError}</p>}
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <button type="submit" value="website" disabled={!!busy || blocked} className="btn-primary h-[54px] text-base">
-            {busy === "website" ? "Sending…" : <>Submit order request <IconArrow /></>}
-          </button>
-          {whatsappEnabled && (
-            <button type="submit" value="whatsapp" disabled={!!busy || blocked} className="btn-lime h-[54px] text-base">
-              {busy === "whatsapp" ? "Opening WhatsApp…" : <><IconWhatsApp /> Send on WhatsApp</>}
+        {mpesaEnabled ? (
+          <>
+            <button type="submit" value="mpesa" disabled={!!busy || blocked} className="btn-primary h-[58px] w-full text-[17px]">
+              {busy === "mpesa" ? (
+                "Sending M-Pesa prompt…"
+              ) : (
+                <>
+                  Pay {ksh(subtotal)} with M-Pesa <IconArrow />
+                </>
+              )}
             </button>
-          )}
-        </div>
-        <p className="text-[13px] text-muted">
-          Either way, your request is saved with us and you get an order reference.
-          {whatsappEnabled && " WhatsApp opens with your order typed out, ready to send."}
-        </p>
+            <p className="text-[13px] text-muted">
+              You&apos;ll get a prompt on your phone. Enter your M-Pesa PIN and your order is confirmed. No card or Paybill number needed.
+            </p>
+            {whatsappEnabled && (
+              <div className="border-t border-line pt-4">
+                <button type="submit" value="whatsapp" disabled={!!busy || blocked} className="inline-flex items-center gap-2 text-sm font-semibold text-g7 hover:underline disabled:opacity-50">
+                  <IconWhatsApp className="h-4 w-4" />
+                  {busy === "whatsapp" ? "Opening WhatsApp…" : "Prefer to order on WhatsApp and pay later?"}
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button type="submit" value="website" disabled={!!busy || blocked} className="btn-primary h-[54px] text-base">
+                {busy === "website" ? "Sending…" : <>Submit order request <IconArrow /></>}
+              </button>
+              {whatsappEnabled && (
+                <button type="submit" value="whatsapp" disabled={!!busy || blocked} className="btn-lime h-[54px] text-base">
+                  {busy === "whatsapp" ? "Opening WhatsApp…" : <><IconWhatsApp /> Send on WhatsApp</>}
+                </button>
+              )}
+            </div>
+            <p className="text-[13px] text-muted">
+              Either way, your request is saved with us and you get an order reference.
+              {whatsappEnabled && " WhatsApp opens with your order typed out, ready to send."}
+            </p>
+          </>
+        )}
       </div>
 
       <aside className="h-fit rounded-[22px] bg-alt p-5 sm:p-6 lg:sticky lg:top-24">
@@ -156,10 +229,10 @@ export function CheckoutForm({ whatsappEnabled, deliveryText }: { whatsappEnable
           ))}
         </ul>
         <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
-          <span className="font-semibold">Subtotal</span>
+          <span className="font-semibold">{mpesaEnabled ? "Total to pay" : "Subtotal"}</span>
           <span className="font-display text-2xl font-extrabold text-g9">{ksh(subtotal)}</span>
         </div>
-        <p className="mt-1 text-[13px] text-muted">Delivery cost is confirmed with you.</p>
+        <p className="mt-1 text-[13px] text-muted">{mpesaEnabled ? "Delivery is arranged with you after payment." : "Delivery cost is confirmed with you."}</p>
         <Link href="/cart" className="mt-3 inline-block text-sm font-semibold text-g7 hover:underline">Edit cart</Link>
       </aside>
     </form>

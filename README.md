@@ -10,16 +10,17 @@ A Next.js store for Istilda Importers with a customer shop and a password-protec
   - **Istilda Pantry:** spices, nuts, dry fruits, granola. It has its own warm look, a brand filter, and shows pack shots whole on a cream background
 - search, sort, and filter by category or brand
 - pick sizes, colours or lengths where a product has options
-- send an **order request** with their name, phone, delivery location and notes, either:
-  - **on the website**, or
+- **pay at checkout with M-Pesa** (when it's set up, see [M-Pesa payments](#m-pesa-payments)): they get a prompt on their phone, enter their PIN, and the order is confirmed with their M-Pesa receipt
+- or send an **order request** with their name, phone, delivery location and notes:
+  - **on the website** (only when M-Pesa isn't set up), or
   - **on WhatsApp**: the order is saved first, then WhatsApp opens on their phone with the order already typed out to your number
 
-Both kinds get an order reference (e.g. `IST-7KQ2MX`) and appear in the admin straight away. No payment is taken on the site; you confirm price, delivery and payment with the customer.
+Every order gets a reference (e.g. `IST-7KQ2MX`) and appears in the admin straight away.
 
 **In the admin (`/admin`) you can**
 - add, edit and delete products: name, category, description, price, "was" price for sales, options, stock status, "Top pick", and up to 12 photos each (drag and drop; photos are resized automatically)
 - product details shown on the product page when filled in: brand, where it's made, and pack size; for Istilda Pantry products also the best-before date and allergy information (shown in a highlighted box). The product list warns about pantry items past their best-before date that are still marked in stock
-- see every order, filter by status or channel, call or WhatsApp the customer in one tap, move orders through *New → Contacted → Confirmed → Delivered* (or *Cancelled*) and keep private notes
+- see every order, with **Paid · M-Pesa** and the receipt code on orders paid at checkout, and a separate **Unpaid checkouts** list of customers who didn't finish paying; filter by status or channel, call or WhatsApp the customer in one tap, move orders through *New → Contacted → Confirmed → Delivered* (or *Cancelled*) and keep private notes
 - **log a WhatsApp order** that a customer sent you directly (not through the site), so every order is on record
 - view **analytics**: visitors, page views, order requests, requested value, conversion, a daily traffic and orders chart, a shopping funnel, website vs WhatsApp orders, most viewed and most requested products, traffic sources, top pages and devices
 - change your WhatsApp number, contact details, announcement bar, delivery text and admin password
@@ -292,6 +293,36 @@ Production without Docker: `npm run build`, then `npm start`.
 
 ---
 
+## M-Pesa payments
+
+With M-Pesa set up, checkout becomes **Pay with M-Pesa**: the customer fills in their details, taps the button, gets an M-Pesa prompt on their phone ("STK Push") and enters their PIN. The page waits, then shows "Payment received!" with their M-Pesa receipt. Only then does the order appear in your orders as paid. If they cancel, the prompt times out or the PIN is wrong, the page says so and they can send the prompt again, to the same or another number. WhatsApp ordering stays available as a "pay later" option. Leave the M-Pesa settings out and the store works as before (order requests, no payment).
+
+How a payment is confirmed:
+- Safaricom calls the store back at `/api/mpesa/callback/<secret>` with the result. The secret is random and stored in the database, so nobody else can post fake results. The store also checks the amount paid matches the order.
+- If that callback doesn't arrive within about 15 seconds, the store asks Safaricom for the result itself. This is why payments also work on your own computer, where Safaricom can't reach the callback.
+- A payment that comes through late, after the customer gave up waiting, still marks the order paid.
+
+**Set up for testing (sandbox).** On [developer.safaricom.co.ke](https://developer.safaricom.co.ke), create an app with M-Pesa Express. Add to `.env`:
+```
+MPESA_ENV=sandbox
+MPESA_CONSUMER_KEY=...
+MPESA_CONSUMER_SECRET=...
+MPESA_PASSKEY=...
+MPESA_SHORTCODE=174379
+```
+Restart the store (`docker compose up -d`). Check out with your own Safaricom number to get a test prompt. Sandbox payments aren't real money.
+
+**Going live.** The business goes live on Daraja with its paybill (or till) and an M-Pesa portal admin user, and receives production keys plus a passkey by email. Replace the values: `MPESA_ENV=production`, the production key, secret and passkey, and `MPESA_SHORTCODE` = the paybill. For a **Buy Goods till**, set `MPESA_SHORTCODE` to the store (head office) number and `MPESA_TILL_NUMBER` to the till. `SITE_URL` must be the live `https://` address so Safaricom can reach the callback. Then pay KSh 1 yourself and check it shows as paid in admin. Never commit these values or paste them into chats.
+
+Good to know:
+- The amount charged is the order total. Delivery isn't included; it's arranged with the customer after payment, as before.
+- Sold-out items can't be paid for; the customer is asked to review their cart.
+- Prompts are limited per number and per order, so checkout can't be used to spam someone's phone.
+- The M-Pesa message the customer gets shows the order reference as the account number, so payments are easy to match in your M-Pesa statement.
+- Refunds are done by hand in the M-Pesa business portal.
+
+---
+
 ## Settings reference (`.env`)
 
 | Variable | Required | What it does |
@@ -310,6 +341,12 @@ Production without Docker: `npm run build`, then `npm start`.
 | `WEB_IMAGE` | No | Image to download (default `ghcr.io/lewiss-n/istilda:latest`). Pin a version with `ghcr.io/lewiss-n/istilda:<commit sha>`. |
 | `WEB_PORT` | No | Port the website uses on the server itself, for checks with `curl` (default 3000). Not reachable from the internet. |
 | `CLIENT_IP_HEADER` | No | Only with Cloudflare's proxy in front: `cf-connecting-ip`, so login limits apply per visitor. |
+| `MPESA_ENV` | For M-Pesa | `sandbox` while testing, `production` once live. |
+| `MPESA_CONSUMER_KEY` | For M-Pesa | From your app on developer.safaricom.co.ke. Secret. |
+| `MPESA_CONSUMER_SECRET` | For M-Pesa | From your app on developer.safaricom.co.ke. Secret. |
+| `MPESA_PASSKEY` | For M-Pesa | Sandbox: on the Test Credentials page. Live: emailed after Go Live. Secret. |
+| `MPESA_SHORTCODE` | For M-Pesa | The paybill number (sandbox `174379`), or for a till, the store number. |
+| `MPESA_TILL_NUMBER` | No | Buy Goods tills only: the till number customers pay to. |
 | `BACKUP_KEEP_DAYS` | No | Days of daily backups to keep (default 14). |
 | `ANALYTICS_RETENTION_DAYS` | No | Analytics older than this are deleted automatically (default 400). |
 | `STORE_TIMEZONE` | No | Time zone for the analytics charts (default `Africa/Nairobi`). |
@@ -328,7 +365,9 @@ Production without Docker: `npm run build`, then `npm start`.
 src/app/(shop)/          customer pages: home, shop, product, cart, checkout, order confirmation
 src/app/admin/           admin login and panel (dashboard, orders, products, settings)
 src/app/admin/actions.ts all admin actions (save product, update order, settings…)
-src/app/api/orders/      receives order requests from the website and WhatsApp checkout
+src/app/api/orders/      receives orders from checkout (M-Pesa, website and WhatsApp) and reports payment status
+src/app/api/mpesa/       Safaricom's payment confirmations arrive here
+src/lib/mpesa.ts         M-Pesa: sends prompts, records results, checks with Safaricom
 src/app/api/track/       records anonymous analytics events
 src/lib/                 database, products, orders, analytics, auth, settings
 src/lib/migrations.ts    the database schema; add new migrations at the end of the list

@@ -8,7 +8,7 @@ import { imageUrl } from "@/lib/img";
 import { IconClose, IconMinus, IconPlus, IconTrash } from "../Icons";
 import { CartMark } from "../Logo";
 
-export function CartDrawer() {
+export function CartDrawer({ payNow = false }: { payNow?: boolean }) {
   const { items, drawerOpen, setDrawerOpen, setQty, remove, subtotal, count } = useCart();
 
   useEffect(() => {
@@ -97,7 +97,7 @@ export function CartDrawer() {
               </div>
               <p className="mb-4 text-sm text-muted">Delivery is confirmed with you after you send your order.</p>
               <Link href="/checkout" className="btn-primary w-full" onClick={() => setDrawerOpen(false)}>
-                Request this order
+                {payNow ? "Checkout" : "Request this order"}
               </Link>
               <Link href="/cart" className="mt-2 block py-2 text-center text-sm font-semibold text-g7 hover:underline" onClick={() => setDrawerOpen(false)}>
                 View full cart

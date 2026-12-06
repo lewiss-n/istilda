@@ -8,7 +8,7 @@ import { imageUrl } from "@/lib/img";
 import { IconMinus, IconPlus, IconTrash, IconArrow } from "../Icons";
 import { CartMark } from "../Logo";
 
-export function CartView() {
+export function CartView({ payNow = false }: { payNow?: boolean }) {
   const { items, ready, setQty, remove, subtotal, count } = useCart();
   const { notice, unavailable } = useCartSync();
 
@@ -89,10 +89,10 @@ export function CartView() {
           <p className="mt-5 rounded-[10px] bg-g7 p-3 text-sm">Remove sold-out items to continue.</p>
         ) : (
           <Link href="/checkout" className="btn-lime mt-5 h-[52px] w-full text-base">
-            Request this order <IconArrow />
+            {payNow ? "Checkout" : "Request this order"} <IconArrow />
           </Link>
         )}
-        <p className="mt-3 text-center text-[13px] text-mint/80">No payment now. We confirm first.</p>
+        <p className="mt-3 text-center text-[13px] text-mint/80">{payNow ? "Pay securely with M-Pesa at checkout." : "No payment now. We confirm first."}</p>
       </aside>
     </div>
   );

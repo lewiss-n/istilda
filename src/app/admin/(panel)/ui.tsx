@@ -37,6 +37,14 @@ export function ChannelPill({ channel }: { channel: string }) {
   );
 }
 
+/** Shown only for orders paid (or being paid) at checkout with M-Pesa. */
+export function PaymentPill({ status }: { status: string }) {
+  if (status === "paid") return <span className="badge bg-g7 text-white">Paid · M-Pesa</span>;
+  if (status === "pending") return <span className="badge bg-[#fff4d6] text-[#7a5200]">Awaiting payment</span>;
+  if (status === "failed") return <span className="badge bg-red-50 text-danger">Not paid</span>;
+  return null;
+}
+
 export function Flash({ children }: { children: React.ReactNode }) {
   return <p className="mb-5 rounded-[12px] bg-lime px-4 py-3 text-sm font-semibold text-g9" role="status">{children}</p>;
 }

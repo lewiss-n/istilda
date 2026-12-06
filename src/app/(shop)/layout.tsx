@@ -7,6 +7,7 @@ import { Tracker } from "@/components/Tracker";
 import { WhatsAppFab } from "@/components/WhatsAppFab";
 import { DemoBanner } from "@/components/DemoBanner";
 import { isDemo } from "@/lib/demo";
+import { mpesaEnabled } from "@/lib/mpesa";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <Header announcement={settings.announcement} />
       <main id="main">{children}</main>
       <Footer settings={settings} />
-      <CartDrawer />
+      <CartDrawer payNow={mpesaEnabled()} />
       <WhatsAppFab number={settings.whatsapp_number} />
       <Tracker />
     </CartProvider>

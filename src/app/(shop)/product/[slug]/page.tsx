@@ -1,3 +1,4 @@
+import { mpesaEnabled } from "@/lib/mpesa";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -29,6 +30,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function ProductPage({ params }: { params: Params }) {
+  const payNow = mpesaEnabled();
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
@@ -163,7 +165,17 @@ export default async function ProductPage({ params }: { params: Params }) {
           <ul className="mt-8 grid gap-3 sm:grid-cols-2">
             <li className="flex items-start gap-3 rounded-[16px] bg-alt p-4">
               <IconShield className="h-6 w-6 shrink-0 text-g7" />
-              <span className="text-sm"><b className="block text-g9">Confirm before you pay</b>We check stock and delivery with you first.</span>
+              <span className="text-sm">
+                {payNow ? (
+                  <>
+                    <b className="block text-g9">Pay with M-Pesa</b>A prompt on your phone at checkout. Quick and secure.
+                  </>
+                ) : (
+                  <>
+                    <b className="block text-g9">Confirm before you pay</b>We check stock and delivery with you first.
+                  </>
+                )}
+              </span>
             </li>
             <li className="flex items-start gap-3 rounded-[16px] bg-alt p-4">
               <IconTruck className="h-6 w-6 shrink-0 text-g7" />

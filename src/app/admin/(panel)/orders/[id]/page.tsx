@@ -5,7 +5,8 @@ import { getOrder, getOrderItems, STATUS_LABEL } from "@/lib/orders";
 import { displayPhone, formatDateTime, ksh, waLink } from "@/lib/format";
 import { IconWhatsApp } from "@/components/Icons";
 import { deleteOrderAction } from "../../../actions";
-import { Card, ChannelPill, PageHead, StatusPill } from "../../ui";
+import { Card, ChannelPill, PageHead, PaymentPill, StatusPill } from "../../ui";
+import { paymentsForOrder, resultMessage } from "@/lib/mpesa";
 import { ConfirmButton } from "../../ConfirmButton";
 import { OrderStatusForm } from "./OrderStatusForm";
 
@@ -18,6 +19,8 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
   const order = await getOrder(Number(id));
   if (!order) notFound();
   const items = await getOrderItems(order.id);
+  const payments = order.payment_status === "none" ? [] : await paymentsForOrder(order.id);
+  const unpaid = order.payment_status === "pending" || order.payment_status === "failed";
   const firstName = order.customer_name.split(" ")[0];
 
   return (
@@ -28,11 +31,20 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
         sub={`Received ${formatDateTime(order.created_at)}`}
         action={
           <div className="flex items-center gap-2">
+            <PaymentPill status={order.payment_status} />
             <ChannelPill channel={order.channel} />
             <StatusPill status={order.status} label={STATUS_LABEL[order.status]} />
           </div>
         }
       />
+
+      {unpaid && (
+        <p className="mb-5 rounded-[14px] bg-[#fff4d6] px-4 py-3 text-sm font-semibold text-[#7a5200]" role="status">
+          {order.payment_status === "pending"
+            ? "The customer has been sent an M-Pesa prompt but hasn't paid yet. Don't send anything until this order shows as paid."
+            : "This checkout wasn't paid, so it isn't counted as an order. You can contact the customer to follow up."}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
@@ -90,6 +102,45 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
               </a>
             </div>
           </section>
+
+          {payments.length > 0 && (
+            <Card>
+              <h2 className="font-display text-lg font-extrabold text-g9">Payment</h2>
+              {order.payment_status === "paid" ? (
+                <dl className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="rounded-[14px] bg-alt p-3.5">
+                    <dt className="text-xs font-semibold text-muted uppercase">Paid</dt>
+                    <dd className="mt-0.5 font-display text-xl font-extrabold text-g9">{ksh(payments.find((p) => p.status === "paid")?.amount ?? order.subtotal)}</dd>
+                  </div>
+                  <div className="rounded-[14px] bg-alt p-3.5">
+                    <dt className="text-xs font-semibold text-muted uppercase">M-Pesa receipt</dt>
+                    <dd className="mt-0.5 font-display text-xl font-extrabold tracking-wide text-g9">{order.mpesa_receipt || "—"}</dd>
+                  </div>
+                  <div className="col-span-2 text-sm text-muted">
+                    {order.paid_at ? `Paid ${formatDateTime(order.paid_at)}` : "Paid"} from {displayPhone(payments.find((p) => p.status === "paid")?.phone ?? "")}.
+                    {!order.mpesa_receipt && " The receipt code appears when M-Pesa's confirmation arrives; you can also find it in your M-Pesa statement."}
+                  </div>
+                </dl>
+              ) : null}
+              <h3 className="mt-4 text-xs font-bold tracking-wide text-muted uppercase">Payment prompts sent</h3>
+              <ul className="mt-2 divide-y divide-line text-sm">
+                {payments.map((p) => (
+                  <li key={p.id} className="flex items-start justify-between gap-3 py-2.5">
+                    <span>
+                      <span className="block font-semibold">{displayPhone(p.phone)} · {ksh(p.amount)}</span>
+                      <span className="text-muted">
+                        {formatDateTime(p.created_at)}
+                        {p.status === "failed" ? ` · ${p.result_code === null ? p.result_desc || "Prompt not sent" : resultMessage(p.result_code, p.result_desc)}` : ""}
+                      </span>
+                    </span>
+                    <span className={`badge shrink-0 ${p.status === "paid" ? "bg-g7 text-white" : p.status === "pending" ? "bg-[#fff4d6] text-[#7a5200]" : "bg-red-50 text-danger"}`}>
+                      {p.status === "paid" ? "Paid" : p.status === "pending" ? "Waiting" : "Failed"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <Card>
             <h2 className="font-display text-lg font-extrabold text-g9">Progress</h2>
