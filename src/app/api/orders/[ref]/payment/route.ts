@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { getOrderByRef } from "@/lib/orders";
 import { clientIp, rateLimit } from "@/lib/auth";
 import { readLimitedJson } from "@/lib/body";
@@ -14,15 +14,14 @@ const validRef = (ref: string) => /^IST-[A-Z0-9]{6}$/.test(ref);
 export async function GET(_req: Request, { params }: Params) {
   const { ref } = await params;
   if (!validRef(ref)) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  let order = await getOrderByRef(ref);
+  const order = await getOrderByRef(ref);
   if (!order) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  let payment = await latestPayment(order.id);
+  const payment = await latestPayment(order.id);
   if (order.payment_status === "pending" && payment?.status === "pending") {
-    // No callback yet: ask Safaricom directly (throttled inside).
-    await checkPendingPayment(payment);
-    order = (await getOrderByRef(ref))!;
-    payment = await latestPayment(order.id);
+    // No callback yet: ask Safaricom directly, in the background so this page check answers at once.
+    // The result shows on one of the next checks (throttled inside).
+    after(() => checkPendingPayment(payment));
   }
   return NextResponse.json(describe(order, payment), { headers: { "Cache-Control": "no-store" } });
 }

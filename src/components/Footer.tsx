@@ -15,7 +15,7 @@ export function Footer({ settings }: { settings: PublicSettings }) {
         <div>
           <Logo variant="dark" size="lg" />
           <p className="mt-5 max-w-sm text-[15px] leading-relaxed">
-            Imported finds for your hair, wardrobe, beauty routine, home and pantry. Send an order request online or on WhatsApp and we&apos;ll confirm the details with you.
+            Imported finds for your hair, wardrobe, beauty routine, home and pantry. Order online or on WhatsApp.
           </p>
           {settings.whatsapp_number && (
             <a href={waLink(settings.whatsapp_number, "Hello Istilda Importers!")} target="_blank" rel="noopener noreferrer" className="btn-lime mt-6">

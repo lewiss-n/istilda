@@ -94,13 +94,13 @@ function password(cfg: MpesaConfig, ts: string) {
   return Buffer.from(cfg.shortcode + cfg.passkey + ts).toString("base64");
 }
 
-async function post<T>(cfg: MpesaConfig, path: string, body: unknown): Promise<{ ok: boolean; status: number; data: T }> {
+async function post<T>(cfg: MpesaConfig, path: string, body: unknown, timeoutMs = 20_000): Promise<{ ok: boolean; status: number; data: T }> {
   const token = await accessToken(cfg);
   const res = await fetch(`${cfg.baseUrl}${path}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(timeoutMs),
     cache: "no-store",
   });
   if (res.status === 401) cachedToken = null;
@@ -329,9 +329,10 @@ export async function checkPendingPayment(p: MpesaPayment): Promise<void> {
   if (age < 15_000) return; // give the customer time to enter their PIN
   if (p.last_checked_at && Date.now() - p.last_checked_at < 10_000) return;
 
-  // Claim this check so two polls at once don't both ask Safaricom.
+  // Claim this check so two polls at once don't both ask Safaricom. A slow check (up to 45s)
+  // isn't started again until it's had time to finish.
   const claimed = await one<{ id: number }>(
-    `UPDATE mpesa_payments SET last_checked_at = now()
+    `UPDATE mpesa_payments SET last_checked_at = now() + interval '35 seconds'
      WHERE id = $1 AND status = 'pending' AND (last_checked_at IS NULL OR last_checked_at < now() - interval '10 seconds')
      RETURNING id`,
     [p.id],
@@ -344,6 +345,8 @@ export async function checkPendingPayment(p: MpesaPayment): Promise<void> {
       cfg,
       "/mpesa/stkpushquery/v1/query",
       { BusinessShortCode: cfg.shortcode, Password: password(cfg, ts), Timestamp: ts, CheckoutRequestID: p.checkout_request_id },
+      // Safaricom's status service (especially the sandbox) can be slow; this runs in the background.
+      45_000,
     );
     if (data.ResultCode !== undefined && data.ResultCode !== null && data.ResultCode !== "") {
       // The query doesn't return the M-Pesa receipt code; the callback does, when it arrives.
@@ -353,6 +356,8 @@ export async function checkPendingPayment(p: MpesaPayment): Promise<void> {
     // Otherwise it's usually "still being processed": keep waiting.
   } catch (e) {
     console.error("[mpesa] status check failed:", e instanceof Error ? e.message : e);
+  } finally {
+    await query("UPDATE mpesa_payments SET last_checked_at = now() WHERE id = $1", [p.id]).catch(() => {});
   }
 
   // Prompts expire after about a minute; give up waiting after 4.
