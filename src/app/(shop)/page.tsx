@@ -21,6 +21,7 @@ export default async function HomePage() {
   // Card colours for each department on the home page.
   const DEPT_STYLE: Record<DepartmentSlug, { card: string; title: string; sub: string; icon: string; pill: string }> = {
     style: { card: "bg-g9", title: "text-lime", sub: "text-mint", icon: "text-lime", pill: "bg-g7 text-white hover:bg-lime hover:text-g9" },
+    clothing: { card: "bg-alt ring-1 ring-line", title: "text-g9", sub: "text-muted", icon: "text-g7", pill: "bg-white text-g9 hover:bg-g9 hover:text-white" },
     beauty: { card: "bg-lime", title: "text-g9", sub: "text-g9/75", icon: "text-g9", pill: "bg-white/70 text-g9 hover:bg-g9 hover:text-lime" },
     "home-gadgets": { card: "bg-mint", title: "text-g9", sub: "text-g7", icon: "text-g7", pill: "bg-white text-g9 hover:bg-g9 hover:text-white" },
     pantry: { card: "bg-spice", title: "text-cream", sub: "text-cream/80", icon: "text-saffron", pill: "bg-spice-dark text-cream hover:bg-saffron hover:text-cocoa" },
@@ -51,7 +52,7 @@ export default async function HomePage() {
                 to you.
               </h1>
               <p className="mt-6 max-w-[520px] text-[17px] leading-relaxed text-mint sm:text-lg">
-                Style, beauty, home gadgets and now the Istilda Pantry. Pick what you love, send an order request in a minute, and we&apos;ll confirm everything with you before you pay.
+                Style, clothing for the whole family, beauty, home gadgets and the Istilda Pantry. Pick what you love, send an order request in a minute, and we&apos;ll confirm everything with you before you pay.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/shop" className="btn-lime h-[52px] px-7 text-base">
@@ -149,12 +150,14 @@ export default async function HomePage() {
           </Link>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          {DEPARTMENTS.map((d) => {
+          {DEPARTMENTS.map((d, i) => {
             const st = DEPT_STYLE[d.slug];
+            // With an odd number of departments, the last one (the Pantry) spans the full width.
+            const wide = DEPARTMENTS.length % 2 === 1 && i === DEPARTMENTS.length - 1;
             const cats = categoriesIn(d.slug);
             const n = deptCount(d.slug);
             return (
-              <div key={d.slug} className={`group relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-[26px] p-6 sm:p-8 ${st.card}`}>
+              <div key={d.slug} className={`group relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-[26px] p-6 sm:p-8 ${st.card} ${wide ? "md:col-span-2" : ""}`}>
                 <div className={`pointer-events-none absolute top-5 right-5 flex gap-2 opacity-90 sm:top-6 sm:right-6 ${st.icon}`} aria-hidden="true">
                   {cats.slice(0, 3).map((c) => (
                     <CategoryIcon key={c.slug} slug={c.slug} className="h-12 w-12 sm:h-16 sm:w-16" strokeWidth={1.2} />
@@ -355,7 +358,7 @@ export default async function HomePage() {
           {[
             { icon: <IconShield />, t: "Confirm before you pay", d: "Every order is checked with you first: price, stock and delivery." },
             { icon: <IconChat />, t: "Real people on WhatsApp", d: "Ask about sizes, colours or anything else before you order." },
-            { icon: <IconBox />, t: "Hand-picked imports", d: "We choose every item we stock, from hair and handbags to pantry staples." },
+            { icon: <IconBox />, t: "Hand-picked imports", d: "We choose every item we stock, from hair and clothing to pantry staples." },
           ].map((x) => (
             <li key={x.t} className="flex gap-4 rounded-[22px] border-[1.5px] border-line p-6">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-g9 text-lime">{x.icon}</span>
