@@ -3,8 +3,9 @@
 A Next.js store for Istilda Importers with a customer shop and a password-protected admin area.
 
 **Customers can**
-- browse four departments, each with its own page (`/style`, `/beauty`, `/home-gadgets`, `/pantry`):
-  - **Style:** wigs/bundles/frontals, handbags, tote bags, elegant hats & fascinators, shoes, sandals, sweaters & tops
+- browse five departments, each with its own page (`/style`, `/clothing`, `/beauty`, `/home-gadgets`, `/pantry`):
+  - **Style:** wigs/bundles/frontals, handbags, tote bags, elegant hats & fascinators, shoes, sandals
+  - **Clothing:** women's wear, men's wear, girls' wear, boys' wear, sweaters & tops
   - **Beauty:** cosmetics, perfumes
   - **Home & Gadgets:** kitchen gadgets, electric gadgets, electronic gadgets
   - **Istilda Pantry:** spices, nuts, dry fruits, granola. It has its own warm look, a brand filter, and shows pack shots whole on a cream background
@@ -259,7 +260,7 @@ Vercel is a quick way to put a working demo online and share a link before you s
 
 ### What demo mode does (`DEMO_MODE=true`)
 
-- Fills an empty store with 23 sample products (8 of them in Istilda Pantry, from made-up brands) and 2 sample orders, once, so there's something to click through. They show branded category tiles instead of photos; add a product with real photos to show off uploads. Delete the samples whenever you like and they won't come back.
+- Fills an empty store with 27 sample products (4 of them clothing, 8 in Istilda Pantry from made-up brands) and 2 sample orders, once, so there's something to click through. They show branded category tiles instead of photos; add a product with real photos to show off uploads. Delete the samples whenever you like and they won't come back.
 - Shows a notice at the top of the shop: *“Demo store: products and prices are samples. Orders you send here are for testing only.”*
 - Asks search engines not to index the site, so the demo never competes with your real store.
 - Locks the admin password (it's set only by `ADMIN_PASSWORD`), so someone you share the login with can't lock you out.

@@ -1,4 +1,4 @@
-export type DepartmentSlug = "style" | "beauty" | "home-gadgets" | "pantry";
+export type DepartmentSlug = "style" | "clothing" | "beauty" | "home-gadgets" | "pantry";
 
 export type Category = {
   slug: string;
@@ -25,8 +25,15 @@ export const DEPARTMENTS: Department[] = [
   {
     slug: "style",
     name: "Style",
-    tagline: "Hair, bags, hats, shoes and knits",
-    intro: "Wigs and bundles, handbags and totes, elegant hats, shoes, sandals and sweaters, picked for how they look and how long they last.",
+    tagline: "Hair, bags, hats and shoes",
+    intro: "Wigs and bundles, handbags and totes, elegant hats, shoes and sandals, picked for how they look and how long they last.",
+    theme: "house",
+  },
+  {
+    slug: "clothing",
+    name: "Clothing",
+    tagline: "For women, men, girls and boys",
+    intro: "Clothes for the whole family: women's and men's wear, girls' and boys' wear, and sweaters and tops, chosen for fit, fabric and how well they wear.",
     theme: "house",
   },
   {
@@ -62,7 +69,12 @@ export const CATEGORIES: Category[] = [
   { slug: "headwear", name: "Elegant Hats & Fascinators", short: "Elegant hats", blurb: "Elegant hats and fascinators", department: "style", tone: "lime" },
   { slug: "shoes", name: "Shoes", short: "Shoes", blurb: "Heels, flats and sneakers", department: "style", tone: "leaf" },
   { slug: "sandals", name: "Sandals", short: "Sandals", blurb: "Slides and strappy sandals", department: "style", tone: "lime" },
-  { slug: "tops", name: "Sweaters & Tops", short: "Tops", blurb: "Knits, blouses and tops", department: "style", tone: "green" },
+  // Clothing
+  { slug: "womens-wear", name: "Women's Wear", short: "Women", blurb: "Dresses, skirts, trousers and more", department: "clothing", tone: "green" },
+  { slug: "mens-wear", name: "Men's Wear", short: "Men", blurb: "Shirts, trousers, jackets and more", department: "clothing", tone: "leaf" },
+  { slug: "girls-wear", name: "Girls' Wear", short: "Girls", blurb: "Clothes for girls of every age", department: "clothing", tone: "lime" },
+  { slug: "boys-wear", name: "Boys' Wear", short: "Boys", blurb: "Clothes for boys of every age", department: "clothing", tone: "mint" },
+  { slug: "tops", name: "Sweaters & Tops", short: "Tops", blurb: "Knits, blouses and tops", department: "clothing", tone: "green" },
   // Beauty
   { slug: "cosmetics", name: "Cosmetics", short: "Cosmetics", blurb: "Makeup and skincare", department: "beauty", tone: "mint" },
   { slug: "perfumes", name: "Perfumes", short: "Perfumes", blurb: "Signature scents", department: "beauty", tone: "green" },

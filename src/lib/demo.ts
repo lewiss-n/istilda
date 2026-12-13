@@ -46,11 +46,19 @@ const PANTRY_SAMPLES: Sample[] = [
   { name: "Ground Cinnamon", category: "spices", price: 450, brand: "Spice Route", origin: "Sri Lanka", pack: "100 g", months: 18, featured: true, description: "Sample product for the demo.\nWarm, sweet Ceylon cinnamon for baking, tea and chai." },
   { name: "Pilau Masala", category: "spices", price: 380, brand: "Spice Route", origin: "Kenya", pack: "100 g", months: 14, description: "Sample product for the demo.\nWhole-spice blend for pilau." },
   { name: "Roasted Almonds", category: "nuts", price: 1450, was: 1650, brand: "Orchard Gold", origin: "USA", pack: "500 g", months: 9, featured: true, allergens: "Contains almonds. Packed in a facility that also handles peanuts and other tree nuts.", description: "Sample product for the demo.\nLightly roasted, unsalted almonds." },
-  { name: "Salted Cashews", category: "nuts", price: 1250, brand: "Orchard Gold", origin: "Vietnam", pack: "400 g", months: 8, allergens: "Contains cashews. May contain traces of peanuts.", description: "Sample product for the demo.\nWhole cashews, roasted with sea salt." },
+  { name: "Salted Cashews", category: "nuts", price: 1250, brand: "Orchard Gold", pack: "400 g", months: 8, allergens: "Contains cashews. May contain traces of peanuts.", description: "Sample product for the demo.\nWhole cashews, roasted with sea salt." },
   { name: "Medjool Dates", category: "dry-fruits", price: 1800, brand: "Desert Bloom", origin: "Saudi Arabia", pack: "1 kg", months: 10, featured: true, description: "Sample product for the demo.\nSoft, caramel-sweet Medjool dates." },
   { name: "Dried Apricots", category: "dry-fruits", price: 950, brand: "Desert Bloom", origin: "Turkey", pack: "500 g", months: 12, allergens: "Contains sulphites.", description: "Sample product for the demo.\nPlump, naturally sweet Turkish apricots." },
   { name: "Honey Almond Granola", category: "granola", price: 890, brand: "Morning Crunch", origin: "South Africa", pack: "750 g", months: 7, allergens: "Contains oats (gluten) and almonds. May contain traces of peanuts and sesame.", description: "Sample product for the demo.\nOven-baked oat clusters with honey and almonds." },
   { name: "Berry & Seed Granola", category: "granola", price: 950, brand: "Morning Crunch", origin: "South Africa", pack: "500 g", months: 7, allergens: "Contains oats (gluten). May contain traces of nuts.", description: "Sample product for the demo.\nCrunchy granola with dried berries and pumpkin seeds." },
+];
+
+/** Clothing samples. */
+const CLOTHING_SAMPLES: Sample[] = [
+  { name: "Wrap Midi Dress", category: "womens-wear", price: 3800, featured: true, option: ["Size", "S, M, L, XL"], description: "Sample product for the demo.\nFlowing wrap dress with a tie waist." },
+  { name: "Linen Shirt", category: "mens-wear", price: 3200, option: ["Size", "M, L, XL, XXL"], description: "Sample product for the demo.\nBreathable linen shirt for warm days." },
+  { name: "Tulle Party Dress", category: "girls-wear", price: 2600, option: ["Age", "3–4, 5–6, 7–8, 9–10"], description: "Sample product for the demo.\nLayered tulle skirt with a satin bodice." },
+  { name: "Denim Dungarees", category: "boys-wear", price: 2400, option: ["Age", "2–3, 4–5, 6–7, 8–9"], description: "Sample product for the demo.\nSoft denim dungarees with adjustable straps." },
 ];
 
 async function insertSamples(c: Queryable, samples: Sample[], ids: Record<string, number>) {
@@ -75,25 +83,31 @@ async function insertSamples(c: Queryable, samples: Sample[], ids: Record<string
  * after the first time (even if you delete the samples).
  */
 export async function seedDemoContent(c: Queryable) {
-  const { rows } = await c.query<{ seeded: boolean; pantry: boolean; empty: boolean }>(
+  const { rows } = await c.query<{ seeded: boolean; pantry: boolean; clothing: boolean; empty: boolean }>(
     `SELECT EXISTS (SELECT 1 FROM settings WHERE key = 'demo_seeded') AS seeded,
             EXISTS (SELECT 1 FROM settings WHERE key = 'demo_pantry_seeded') AS pantry,
+            EXISTS (SELECT 1 FROM settings WHERE key = 'demo_clothing_seeded') AS clothing,
             NOT EXISTS (SELECT 1 FROM products) AND NOT EXISTS (SELECT 1 FROM orders) AS empty`,
   );
   const ids: Record<string, number> = {};
 
-  // Demo stores set up before Istilda Pantry existed get the pantry samples once.
+  // Demo stores set up before a department existed get its samples once.
   if (rows[0].seeded) {
     if (!rows[0].pantry) {
       await insertSamples(c, PANTRY_SAMPLES, ids);
       await c.query("INSERT INTO settings (key, value) VALUES ('demo_pantry_seeded', '1') ON CONFLICT (key) DO NOTHING");
       console.log(`[demo] added ${PANTRY_SAMPLES.length} sample Istilda Pantry products`);
     }
+    if (!rows[0].clothing) {
+      await insertSamples(c, CLOTHING_SAMPLES, ids);
+      await c.query("INSERT INTO settings (key, value) VALUES ('demo_clothing_seeded', '1') ON CONFLICT (key) DO NOTHING");
+      console.log(`[demo] added ${CLOTHING_SAMPLES.length} sample clothing products`);
+    }
     return;
   }
   if (!rows[0].empty) return;
 
-  await insertSamples(c, [...SAMPLES, ...PANTRY_SAMPLES], ids);
+  await insertSamples(c, [...SAMPLES, ...CLOTHING_SAMPLES, ...PANTRY_SAMPLES], ids);
 
   const orders = [
     {
@@ -138,6 +152,6 @@ export async function seedDemoContent(c: Queryable) {
     }
   }
 
-  await c.query("INSERT INTO settings (key, value) VALUES ('demo_seeded', '1'), ('demo_pantry_seeded', '1') ON CONFLICT (key) DO NOTHING");
-  console.log(`[demo] added ${SAMPLES.length + PANTRY_SAMPLES.length} sample products and ${orders.length} sample orders`);
+  await c.query("INSERT INTO settings (key, value) VALUES ('demo_seeded', '1'), ('demo_pantry_seeded', '1'), ('demo_clothing_seeded', '1') ON CONFLICT (key) DO NOTHING");
+  console.log(`[demo] added ${SAMPLES.length + CLOTHING_SAMPLES.length + PANTRY_SAMPLES.length} sample products and ${orders.length} sample orders`);
 }

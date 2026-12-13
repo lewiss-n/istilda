@@ -16,6 +16,16 @@ const SORTS = [
   { v: "name", l: "Name A–Z" },
 ];
 
+// Category tiles fill whole rows for each department size.
+const GRID: Record<number, string> = {
+  2: "grid-cols-2",
+  3: "grid-cols-3",
+  4: "grid-cols-2 md:grid-cols-4",
+  5: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5",
+  6: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6",
+  7: "grid-cols-2 md:grid-cols-4 lg:grid-cols-7",
+};
+
 function getDepartment(slug: string) {
   return DEPARTMENT_MAP.get(slug as DepartmentSlug);
 }
@@ -115,7 +125,7 @@ export default async function DepartmentPage({ params, searchParams }: { params:
 
       {/* ---------- Categories ---------- */}
       <nav aria-label={`${dept.name} categories`} className="mt-8">
-        <div className={`grid gap-3 ${cats.length === 2 ? "grid-cols-2" : cats.length === 3 ? "grid-cols-3" : "grid-cols-2 md:grid-cols-4"} ${cats.length > 4 ? "lg:grid-cols-7" : ""}`}>
+        <div className={`grid gap-3 ${GRID[Math.min(cats.length, 7)] ?? GRID[4]}`}>
           {cats.map((c) => {
             const active = category === c.slug;
             const n = counts[c.slug] ?? 0;
